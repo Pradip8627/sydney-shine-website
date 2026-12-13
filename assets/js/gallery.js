@@ -1,8 +1,12 @@
 (function(){
 var g=document.getElementById('gal');if(!g)return;
 var cat=g.getAttribute('data-cat')||'',root=g.getAttribute('data-root')||'',src=root+'assets/gallery/gallery.json';
-var NAMES={decking:'Decking','blinds-and-curtains':'Blinds and curtains',doors:'Doors','painting-and-wall-repairs':'Painting and wall repairs','pressure-washing':'Pressure washing','gates-and-fences':'Gates and fences',other:'Other repairs'};
-var S={data:{jobs:[]},pending:{},editing:false};
+var NAMES={decking:'Decking','blinds-and-curtains':'Blinds and curtains',doors:'Doors','painting-and-wall-repairs':'Painting and wall repairs','pressure-washing':'Pressure washing','gates-and-fences':'Gates and fences','garden-beds':'Garden beds',other:'Other repairs'};
+var GALK=['decking','blinds-and-curtains','doors','painting-and-wall-repairs','pressure-washing','gates-and-fences','garden-beds','other'];
+var S={data:{jobs:[]},pending:{},editing:false,f:''};
+function names(){S.data.jobs.forEach(function(j){if(j.catName&&!NAMES[j.cat])NAMES[j.cat]=j.catName})}
+function chips(){var nav=document.querySelector('.gchips');if(!nav||cat)return;[].slice.call(nav.querySelectorAll('.cx')).forEach(function(x){x.remove()});
+ var st={};GALK.forEach(function(k){st[k]=1});var seen={};S.data.jobs.forEach(function(j){if(j.catName&&!st[j.cat]&&!seen[j.cat]){seen[j.cat]=1;var b=el('a','cx',j.catName);b.href='#';b.setAttribute('role','button');if(S.f===j.cat)b.setAttribute('aria-current','true');b.addEventListener('click',function(e){e.preventDefault();S.f=(S.f===j.cat?'':j.cat);render()});nav.appendChild(b)}})}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
 function ba(job){
  var w=el('div','ba');w.style.setProperty('--p','50%');
@@ -27,7 +31,7 @@ function card(job){
  return c}
 function render(){
  g.textContent='';
- var jobs=S.data.jobs.filter(function(j){return !cat||j.cat===cat});
+ names();chips();var jobs=S.data.jobs.filter(function(j){return cat?j.cat===cat:(!S.f||j.cat===S.f)});
  if(!jobs.length){var e=el('div','gempty');e.appendChild(el('b',null,'Photos coming soon'));
   e.appendChild(el('span',null,'We are adding before and after photos for this work. Call us on 0423 219 328 and we can show you recent examples.'));g.appendChild(e);return}
  var grid=el('div','ggrid');jobs.forEach(function(j){grid.appendChild(card(j))});g.appendChild(grid)}
