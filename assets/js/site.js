@@ -5,6 +5,7 @@ var y=$('yr');if(y)y.textContent=new Date().getFullYear();
 document.addEventListener('click',function(e){var m=document.querySelector('.mn[open]');if(m&&!m.contains(e.target))m.removeAttribute('open')});
 var el=$('edlink');if(el)el.addEventListener('click',function(e){e.preventDefault();if(window.SSEdit){window.SSEdit.open();return}
  var s=document.createElement('script');s.src=el.getAttribute('data-src');s.onload=function(){window.SSEdit&&window.SSEdit.open()};document.head.appendChild(s)});
+if(el&&/(^|[?&#])owner($|[&=])/.test(location.search+location.hash)){el.click()}
 var f=$('qf');if(!f)return;
 function j(i){return($(i).value||'').trim()}
 function vp(v){var d=String(v||'').replace(/[\s\-().]/g,'');if(!/^\+?\d+$/.test(d))return false;d=d.replace(/^\+/,'');if(d.indexOf('61')===0)d='0'+d.slice(2);return /^04\d{8}$/.test(d)||/^0[2378]\d{8}$/.test(d)}
