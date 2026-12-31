@@ -7,13 +7,18 @@ var el=$('edlink');if(el)el.addEventListener('click',function(e){e.preventDefaul
  var s=document.createElement('script');s.src=el.getAttribute('data-src');s.onload=function(){window.SSEdit&&window.SSEdit.open()};document.head.appendChild(s)});
 if(el&&/(^|[?&#])owner($|[&=])/.test(location.search+location.hash)){el.click()}
 var f=$('qf');if(!f)return;
+var AREA_RANGES=[[2000,2234],[2555,2574],[2745,2770]];
+function inSyd(p){p=+p;return AREA_RANGES.some(function(r){return p>=r[0]&&p<=r[1]})}
+var AREA_MSG='Sorry, we only service Greater Sydney at the moment, so we cannot help with that postcode. Thank you for thinking of us.',PCE='Please enter your 4-digit postcode.';
 function j(i){return($(i).value||'').trim()}
+function jsub(){return(j('qs')+' '+j('qpc')).trim()}
 function vp(v){var d=String(v||'').replace(/[\s\-().]/g,'');if(!/^\+?\d+$/.test(d))return false;d=d.replace(/^\+/,'');if(d.indexOf('61')===0)d='0'+d.slice(2);return /^04\d{8}$/.test(d)||/^0[2378]\d{8}$/.test(d)}
 function ve(v){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v||'').trim())}
 var PE='Please enter a valid Australian phone number, for example 0412 345 678 or (02) 9123 4567.',EE='Please enter a valid email address, for example name@example.com.';
-function msg(){return 'Hi Sydney Shine, I would like a free quote.\n\nName: '+j('qn')+'\nMobile: '+j('qp')+(j('qe')?'\nEmail: '+j('qe'):'')+'\nSuburb: '+j('qs')+'\nJob type: '+$('qt').value+'\n\nWhat needs doing:\n'+j('qd')+'\n\n(Sent from: '+document.title+')'}
-function ok(){var e='';if(!j('qn'))e='Please enter your name.';else if(!vp($('qp').value))e=PE;else if(j('qe')&&!ve($('qe').value))e=EE;else if(!j('qs'))e='Please enter your suburb.';else if(!j('qd'))e='Please tell us what needs doing.';$('qerr').textContent=e;return!e}
+function msg(){return 'Hi Sydney Shine, I would like a free quote.\n\nName: '+j('qn')+'\nMobile: '+j('qp')+(j('qe')?'\nEmail: '+j('qe'):'')+'\nSuburb: '+jsub()+'\nJob type: '+$('qt').value+'\n\nWhat needs doing:\n'+j('qd')+'\n\n(Sent from: '+document.title+')'}
+function ok(){var e='';if(!j('qn'))e='Please enter your name.';else if(!vp($('qp').value))e=PE;else if(j('qe')&&!ve($('qe').value))e=EE;else if(!j('qs'))e='Please enter your suburb.';else if(!/^\d{4}$/.test(j('qpc')))e=PCE;else if(!inSyd(j('qpc')))e=AREA_MSG;else if(!j('qd'))e='Please tell us what needs doing.';$('qerr').textContent=e;return!e}
 function flag(id,bad,m){var x=$(id);if(bad){$('qerr').textContent=m;x.setAttribute('aria-invalid','true')}else{x.removeAttribute('aria-invalid');if($('qerr').textContent===m)$('qerr').textContent=''}}
+$('qpc').addEventListener('input',function(){var v=this.value.trim();if(/^\d{4}$/.test(v)&&!inSyd(v)){$('qerr').textContent=AREA_MSG}else if(/^\d{4}$/.test(v)&&($('qerr').textContent===AREA_MSG||$('qerr').textContent===PCE)){$('qerr').textContent=''}});
 $('qp').addEventListener('blur',function(){flag('qp',this.value.trim()&&!vp(this.value),PE)});
 $('qp').addEventListener('input',function(){if(vp(this.value))flag('qp',false,PE)});
 $('qe').addEventListener('blur',function(){var v=this.value.trim().toLowerCase();if(v!==this.value)this.value=v;flag('qe',v&&!ve(v),EE)});
@@ -68,9 +73,9 @@ function viaForm(d,subj,link,files){return new Promise(function(res,rej){var dts
  document.body.appendChild(ifr);document.body.appendChild(fm);started=true;fm.submit()})}
 $('qs2').addEventListener('click',function(){if(sending||$('hp').value)return;if(!ok())return;var b=this,old=b.innerHTML;b.disabled=true;b.textContent='Sending…';$('qok').style.display='none';
  var q=encodeURIComponent,job=$('qt').value,det=j('qd'),
- link=APP+'#newquote?n='+q(j('qn'))+'&p='+q(j('qp').replace(/[^\d+]/g,''))+'&e='+q(j('qe'))+'&s='+q(j('qs'))+'&u='+q('Website enquiry')+'&b=&d='+q((job+': '+det).slice(0,300)),
+ link=APP+'#newquote?n='+q(j('qn'))+'&p='+q(j('qp').replace(/[^\d+]/g,''))+'&e='+q(j('qe'))+'&s='+q(jsub())+'&u='+q('Website enquiry')+'&b=&d='+q((job+': '+det).slice(0,300)),
  subj='New website enquiry – '+j('qn'),
- d={name:j('qn'),mobile:j('qp'),email:j('qe'),suburb:j('qs'),job_type:job,details:det,source:'Website',page:document.title,enquiry_ref:Math.random().toString(36).slice(2,8).toUpperCase()};
+ d={name:j('qn'),mobile:j('qp'),email:j('qe'),suburb:jsub(),job_type:job,details:det,source:'Website',page:document.title,enquiry_ref:Math.random().toString(36).slice(2,8).toUpperCase()};
  var files=[];if(vd){d.video_attached='1 short video';files.push({field:'video',blob:vd,name:'video.'+(vd.type==='video/mp4'?'mp4':'webm')})}if(ph.length){d.photos_attached=String(ph.length);ph.forEach(function(bl,i){files.push({field:'photo_'+(i+1),blob:bl,name:'photo-'+(i+1)+'.jpg'})})}
  function thanks(note){f.innerHTML='<div class="thanks"><svg class="i" aria-hidden="true"><use href="#i-circle-check"/></svg><h3>Thank you</h3><p>We have received your enquiry and will be in touch shortly.</p>'+(note||'')+'</div>'}
  function unsure(){b.disabled=false;b.innerHTML=old;sending=false;var s=$('qok');s.style.display='block';s.innerHTML='<p class="err" style="margin:10px 0 0">We could not confirm that your enquiry was sent. It may still have arrived, so please do not send it again. If you do not hear from us today, message us on <a href="https://wa.me/'+WA+'" rel="noopener">WhatsApp</a>.</p>';$('qerr').textContent=''}
