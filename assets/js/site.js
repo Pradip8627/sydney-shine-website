@@ -109,3 +109,19 @@ $('qs2').addEventListener('click',function(){if(sending||$('hp').value)return;if
  pgSet(3,files.length?'Sending your enquiry and photos\u2026':'Sending your enquiry\u2026');
  postWorker(f3,120000,pgUp).then(function(){pgSet(100,'Sent');setTimeout(function(){pgClose();thanks()},350)},function(e){pgClose();if(e&&e.code==='area'){b.disabled=false;b.innerHTML=old;sending=false;$('qerr').textContent=AREA_MSG;return}$('qerr').textContent='';legacy()})});
 })();
+
+/* Cookie notice */
+(function(){
+ var K='ssps_cookie_choice';
+ try{if(localStorage.getItem(K))return}catch(e){}
+ var root=(document.querySelector('script[src*="site.js"]').getAttribute('src')||'').replace('assets/js/site.js','');
+ var st=document.createElement('style');
+ st.textContent='.ckb{position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;max-width:640px;margin:0 auto;background:#003366;color:#fff;border:2px solid #f5a01a;border-radius:14px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.35);font:15px/1.45 "Public Sans",system-ui,sans-serif}.ckb p{margin:0 0 12px}.ckb a{color:#ffc266;text-decoration:underline}.ckb div{display:flex;gap:10px;flex-wrap:wrap}.ckb button{flex:1;min-width:120px;min-height:44px;border-radius:10px;border:2px solid #f5a01a;font:700 15px "Public Sans",system-ui,sans-serif;cursor:pointer}.ckb .ya{background:#f5a01a;color:#1a1a1a}.ckb .no{background:transparent;color:#fff}';
+ document.head.appendChild(st);
+ var b=document.createElement('div');b.className='ckb';b.setAttribute('role','dialog');b.setAttribute('aria-label','Cookie notice');
+ b.innerHTML='<p>This website may use cookies to work properly, understand how it is used and improve it. See our <a href="'+root+'privacy/">Privacy Policy</a>.</p><div><button type="button" class="ya">Accept</button><button type="button" class="no">Decline</button></div>';
+ function done(v){try{localStorage.setItem(K,v)}catch(e){}b.remove()}
+ b.querySelector('.ya').onclick=function(){done('accepted')};
+ b.querySelector('.no').onclick=function(){done('declined')};
+ document.body.appendChild(b);
+})();
