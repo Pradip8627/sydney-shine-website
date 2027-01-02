@@ -28,12 +28,21 @@ $('qm').addEventListener('click',function(ev){if(!ok()){ev.preventDefault();retu
 $('qc').addEventListener('click',function(){if(!ok())return;var b=this;try{navigator.clipboard.writeText(msg()).then(function(){b.textContent='Copied. Paste it into a message.'},function(){b.textContent='Could not copy'})}catch(e){b.textContent='Could not copy'}});
 var ph=[];var pi=$('qph'),pm=$('qpm');
 function shrink(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var s=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(function(b){URL.revokeObjectURL(u);b?res(b):rej()},'image/jpeg',0.78)};im.onerror=function(){URL.revokeObjectURL(u);rej()};im.src=u})}
-if(pi)pi.addEventListener('change',function(){var fl=[].slice.call(pi.files||[]);if(!fl.length){ph=[];pm.textContent='Up to 5 photos. They are made smaller automatically before sending.';return}
- var note=fl.length>5?' Only the first 5 will be sent.':'';fl=fl.slice(0,5);pm.textContent='Preparing photos…';
- Promise.all(fl.map(function(x){return shrink(x).catch(function(){return null})})).then(function(bl){ph=bl.filter(Boolean);var t=ph.reduce(function(a,b){return a+b.size},0);
-  if(t>6*1024*1024){ph=[];pm.textContent='Those photos are too large. Please choose fewer photos, or send them on WhatsApp.';pi.value='';return}
-  pm.textContent=ph.length?ph.length+' photo'+(ph.length>1?'s':'')+' ready to send.'+note:'We could not read those photos. Please try JPG or PNG, or send them on WhatsApp.'})});
+var PH0='Up to 5 photos. They are made smaller automatically before sending.';
+(function(){var st=document.createElement('style');st.textContent='.thm{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin:2px 0 6px}.thm:empty{display:none}.thm div{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid #cfd8e3;background:#eef2f7}.thm img{width:100%;height:100%;object-fit:cover;display:block}.thm button{position:absolute;top:3px;right:3px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.72);color:#fff;font-size:16px;line-height:1;cursor:pointer;padding:0}.vrm{display:none;margin:2px 0 6px}.vrm button{border:1px solid #cfd8e3;background:#fff;border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}';document.head.appendChild(st)})();
+var thm=null;if(pi&&pm){thm=document.createElement('div');thm.className='thm';thm.id='qth';pm.parentNode.insertBefore(thm,pm.nextSibling)}
+function thumbs(){if(!thm)return;thm.innerHTML='';ph.forEach(function(bl,i){var d=document.createElement('div'),im=document.createElement('img'),b=document.createElement('button');im.alt='Photo '+(i+1);im.src=URL.createObjectURL(bl);b.type='button';b.setAttribute('aria-label','Remove photo '+(i+1));b.textContent='\u2715';b.onclick=function(){ph.splice(i,1);thumbs();pm.textContent=ph.length?ph.length+' photo'+(ph.length>1?'s':'')+' ready to send.':PH0};d.appendChild(im);d.appendChild(b);thm.appendChild(d)})}
+if(pi)pi.addEventListener('change',function(){var fl=[].slice.call(pi.files||[]);pi.value='';if(!fl.length)return;
+ var room=5-ph.length,note='';if(room<=0){pm.textContent='You already have 5 photos. Remove one to add another.';return}if(fl.length>room){note=' Only '+room+' more could be added.';fl=fl.slice(0,room)}
+ pm.textContent='Preparing photos\u2026';
+ Promise.all(fl.map(function(x){return shrink(x).catch(function(){return null})})).then(function(bl){var good=bl.filter(Boolean),bad=bl.length-good.length;
+  var t=ph.concat(good).reduce(function(a,b){return a+b.size},0);
+  if(t>6*1024*1024){pm.textContent='Those photos are too large together. Remove some, or send them on WhatsApp.';return}
+  ph=ph.concat(good);thumbs();
+  pm.textContent=(ph.length?ph.length+' photo'+(ph.length>1?'s':'')+' ready to send. Tap \u2715 to remove one.':PH0)+note+(bad?' '+bad+' could not be read. Please try JPG or PNG, or send on WhatsApp.':'')})});
 var vd=null,vi=$('qv'),vm=$('qvm'),VH='Optional. Up to 10 seconds. It is made smaller automatically before sending.';
+var vrr=null;if(vi&&vm){vrr=document.createElement('div');vrr.className='vrm';vrr.innerHTML='<button type="button">\u2715 Remove video</button>';vm.parentNode.insertBefore(vrr,vm.nextSibling);vrr.firstChild.onclick=function(){vd=null;vi.value='';vm.textContent=VH;vrr.style.display='none'}}
+function vrm(){if(vrr)vrr.style.display=vd?'block':'none'}
 function shrinkVid(file){return new Promise(function(res,rej){
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){rej('nosupport');return}
  var mt=['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm','video/mp4'].filter(function(m){return MediaRecorder.isTypeSupported(m)})[0];if(!mt){rej('nosupport');return}
@@ -51,13 +60,15 @@ function shrinkVid(file){return new Promise(function(res,rej){
   setTimeout(function(){if(rc.state!=='inactive'){try{rc.stop()}catch(e){}}},12500);
   x.drawImage(v,0,0,c.width,c.height);rc.start(500);
   var pr=v.play();if(pr&&pr.catch)pr.catch(function(){clearInterval(tm);try{rc.stop()}catch(e){}fin('read')})}})}
-if(vi)vi.addEventListener('change',function(){var f=vi.files&&vi.files[0];vd=null;if(!f){vm.textContent=VH;return}
+if(vi)vi.addEventListener('change',function(){var f=vi.files&&vi.files[0];vd=null;vrm();if(!f){vm.textContent=VH;return}
  vm.textContent='Preparing video… please wait a few seconds.';
  shrinkVid(f).then(function(b){if(b.size>3.5*1024*1024||b.size<2000){vi.value='';vm.textContent='That video is too large. Please keep it to 10 seconds, or send it on WhatsApp.';return}
-  vd=b;vm.textContent='Video ready to send ('+Math.round(b.size/1024)+' KB).'},function(e){vi.value='';
+  vd=b;vm.textContent='Video ready to send ('+Math.round(b.size/1024)+' KB).';vrm()},function(e){vi.value='';
   vm.textContent=e==='long'?'That video is longer than 10 seconds. Please choose a shorter clip, or send it on WhatsApp.':'We could not prepare that video here. Please send it on WhatsApp instead.'})});
 function viaFS(fd){var c=new AbortController(),t=setTimeout(function(){c.abort()},25000);return fetch('https://formsubmit.co/ajax/'+EM,{method:'POST',body:fd,headers:{Accept:'application/json'},signal:c.signal}).then(function(r){clearTimeout(t);return r.json().catch(function(){return{}}).then(function(x){if(r.ok&&(x.success===true||x.success==='true'))return x;throw new Error('fs')})},function(e){clearTimeout(t);throw e})}
 function viaW3(o){var c=new AbortController(),t=setTimeout(function(){c.abort()},20000);return fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(o),signal:c.signal}).then(function(r){clearTimeout(t);return r.json().catch(function(){return{}}).then(function(x){if(r.ok&&x.success)return x;throw new Error('w3')})},function(e){clearTimeout(t);throw e})}
+var WORKER='https://wandering-dawn-8894.sydneyshine27.workers.dev/';
+function postWorker(fd,ms){var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||60000);return fetch(WORKER,{method:'POST',body:fd,signal:c.signal}).then(function(r){clearTimeout(t);return r.json().catch(function(){return{}}).then(function(j){if(r.ok&&j.ok)return j;var e=new Error(j.error||('Server said '+r.status));e.code=j.error;throw e})},function(e){clearTimeout(t);throw e})}
 var sending=false;
 function viaFetch(d,subj,link,files){return new Promise(function(res,rej){var fd=new FormData();for(var k in d)fd.append(k,d[k]);fd.append('_subject',subj);fd.append('_template','table');fd.append('_captcha','false');fd.append('Create_quote_in_app',link);
  try{files.forEach(function(x){fd.append(x.field,x.blob,x.name)})}catch(e){rej('nofiles2');return}
@@ -85,8 +96,12 @@ $('qs2').addEventListener('click',function(){if(sending||$('hp').value)return;if
   return viaFS(fx).catch(function(e){if(e&&e.name==='AbortError')throw e;return viaW3(o2)})}
  var NOTE='Customer tried to attach photos or a video but they did not send. Ask them to send on WhatsApp.';
  sending=true;
- if(!files.length){textOnly().then(function(){thanks()},function(e){if(e&&e.name==='AbortError')unsure();else failed()});return}
+ function legacy(){if(!files.length){textOnly().then(function(){thanks()},function(e){if(e&&e.name==='AbortError')unsure();else failed()});return}
  viaForm(d,subj,link,files).then(function(){thanks()},function(r){
   if(r==='nofiles'){viaFetch(d,subj,link,files).then(function(){thanks()},function(r2){if(r2==='timeout'){unsure();return}textOnly(NOTE).then(function(){thanks('<p>Your photos or video did not attach. Please send them on <a href="https://wa.me/'+WA+'" rel="noopener">WhatsApp</a>.</p>')},function(e){if(e&&e.name==='AbortError')unsure();else failed()});});return}
-  if(r==='timeout')unsure();else failed()})});
+  if(r==='timeout')unsure();else failed()})}
+ if(!WORKER){legacy();return}
+ var f3=new FormData();for(var kw in d)f3.append(kw,d[kw]);f3.append('_subject',subj);f3.append('Create_quote_in_app',link);f3.append('brand','sydney');f3.append('hp',$('hp').value);files.forEach(function(x){f3.append(x.field,x.blob,x.name)});
+ if(files.length)$('qerr').textContent='Sending your enquiry and photos, please keep this page open\u2026';
+ postWorker(f3,90000).then(function(){thanks()},function(e){if(e&&e.code==='area'){b.disabled=false;b.innerHTML=old;sending=false;$('qerr').textContent=AREA_MSG;return}$('qerr').textContent='';legacy()})});
 })();
